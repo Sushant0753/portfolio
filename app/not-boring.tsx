@@ -276,11 +276,6 @@ export function NotBoring({ onClose }: { onClose: () => void }) {
 
         </div>
         <div className="nb-base-wrap">
-          <div className="nb-depth nb-depth-base" aria-hidden="true">
-            <i className="nb-face nb-face-left" />
-            <i className="nb-face nb-face-right" />
-            <i className="nb-face nb-face-bottom" />
-          </div>
           <div className="nb-base">
           <div className="nb-strip" onClickCapture={() => playClick(1)}>
             <div className="nb-controls">
