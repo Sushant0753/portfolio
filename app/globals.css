@@ -296,10 +296,6 @@ body {
   transform: translateZ(-100px);
 }
 
-.nb-depth-base {
-  --d: 60px;
-}
-
 .nb-face,
 .nb-shoulder {
   position: absolute;
@@ -349,6 +345,51 @@ body {
   transform: translateZ(-120px);
   border-radius: 1.75rem;
   background: #151517;
+}
+
+/* A side only shows on the side the TV is turned toward, and only while it is turned: --tx / --ty come from the
+   sway (cursor right of centre turns the TV right and reveals its left side, and so on). Straight-on, nothing shows. */
+.nb-tv {
+  --tilt: calc(max(var(--tx, 0), var(--tx, 0) * -1) + max(var(--ty, 0), var(--ty, 0) * -1));
+}
+
+.nb-face-left {
+  opacity: clamp(0, calc(var(--tx, 0) * 10), 1);
+}
+
+.nb-face-right {
+  opacity: clamp(0, calc(var(--tx, 0) * -10), 1);
+}
+
+.nb-face-top {
+  opacity: clamp(0, calc(var(--ty, 0) * 10), 1);
+}
+
+.nb-face-bottom {
+  opacity: clamp(0, calc(var(--ty, 0) * -10), 1);
+}
+
+.nb-face-back,
+.nb-shoulder {
+  opacity: clamp(0, calc(var(--tilt) * 10), 1);
+}
+
+/* No hard corners: the front slab has rounded corners, so its side faces stop where the rounding begins
+   instead of poking out past it. */
+.nb-depth > .nb-face-left {
+  inset: 1.75rem auto 1.25rem 0;
+}
+
+.nb-depth > .nb-face-right {
+  inset: 1.75rem 0 1.25rem auto;
+}
+
+.nb-depth > .nb-face-top {
+  inset: 0 1.75rem auto;
+}
+
+.nb-depth > .nb-face-bottom {
+  inset: auto 1.25rem 0;
 }
 
 .nb-defs {
