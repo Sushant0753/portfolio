@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -19,6 +20,10 @@ export function Sidebar() {
   return (
     <>
       <nav className="sidebar" aria-label="Portfolio">
+        <Link href="/" className="face" aria-label="Sushant Kumar, home">
+          <Image className="face-base" src="/face/face.webp" alt="" width={176} height={260} priority unoptimized />
+          <Image className="face-hover" src="/face/face-hover.webp" alt="" width={176} height={260} priority unoptimized data-no-shatter />
+        </Link>
         <ul>
           {links.map(({ href, label }) => (
             <li key={label}>
