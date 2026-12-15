@@ -38,17 +38,42 @@
   --text: #171717;
   --muted: #666;
   --focus-ring: #af452e;
+  --nav-muted: #807e7e;
+  --border: rgb(0 0 0 / 7%);
+  --ph-music: #efe8e1;
+  --ph-shows: #eae7ef;
+  --ph-places: #e7ece4;
   --top-space: clamp(3rem, 8vw, 7.5rem);
 }
 
-html {
-  scrollbar-gutter: stable;
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #111111;
+  --text: #ececec;
+  --muted: #9b9b9b;
+  --focus-ring: #e8836a;
+  --nav-muted: #8c8c8c;
+  --border: rgb(255 255 255 / 10%);
+  --ph-music: #2b2622;
+  --ph-shows: #26242d;
+  --ph-places: #232820;
+}
+
+/* Scrolling still works; the scrollbar is just hidden everywhere. */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
 }
 
 body {
   background: var(--canvas);
   color: var(--text);
   font-family: "DM Sans", system-ui, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .portfolio {
@@ -70,7 +95,7 @@ body {
   display: inline-flex;
   align-items: center;
   min-height: 2.2rem;
-  color: #807e7e;
+  color: var(--nav-muted);
   font-size: 1rem;
   letter-spacing: 0.2px;
   line-height: 1.4375;
@@ -84,12 +109,66 @@ body {
 }
 
 .sidebar a:hover {
-  color: rgb(13, 13, 13);
+  color: var(--text);
 }
 
 .sidebar :is(a, button):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 4px;
+}
+
+/* The face above the nav links. Hover swaps it for the sunglasses version: the first face shrinks and tips
+   away while the second pops in with a springy overshoot, plus one little hop of the whole portrait. */
+.sidebar .face {
+  position: relative;
+  display: block;
+  width: 4.5rem;
+  min-height: 0;
+  aspect-ratio: 176 / 260;
+  margin-block-end: 1.5rem;
+}
+
+.face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 92%;
+  transition: opacity 140ms ease, transform 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.face .face-hover {
+  opacity: 0;
+  transform: scale(0.55) rotate(9deg) translateY(10px);
+}
+
+.face:is(:hover, :focus-visible) {
+  animation: face-hop 460ms ease;
+}
+
+.face:is(:hover, :focus-visible) .face-base {
+  opacity: 0;
+  transform: scale(0.7) rotate(-9deg) translateY(6px);
+}
+
+.face:is(:hover, :focus-visible) .face-hover {
+  opacity: 1;
+  transform: none;
+}
+
+/* Dark theme: a white head-shaped backing, like the white paper in the original drawing. It is the background of
+   each face image itself, so it shrinks, tips and pops in together with its face during the hover swap. */
+:root[data-theme="dark"] .face img {
+  background: url("/face/face-fill.webp") center / 100% 100% no-repeat;
+}
+
+@keyframes face-hop {
+  35% {
+    transform: translateY(-6px) scale(0.98, 1.05);
+  }
+  70% {
+    transform: translateY(0) scale(1.03, 0.96);
+  }
 }
 
 .sidebar-fun {
@@ -128,12 +207,14 @@ body {
 /* "fun" is written one letter at a time: each letter wipes in left to right, staggered. */
 .sidebar-fun-note span {
   display: inline-block;
-  clip-path: inset(-0.3em 100% -0.3em -0.1em);
+  clip-path: inset(-0.3em 100% -0.3em 0);
+  opacity: 0;
 }
 
 .sidebar-fun:is(:hover, :focus-visible) .sidebar-fun-note span {
   clip-path: inset(-0.3em -0.2em -0.3em -0.1em);
-  transition: clip-path 130ms linear calc(var(--i) * 130ms);
+  opacity: 1;
+  transition: clip-path 130ms linear calc(var(--i) * 130ms), opacity 0s linear calc(var(--i) * 130ms);
 }
 
 .sidebar-fun:is(:hover, :focus-visible) .sidebar-fun-label::after {
@@ -173,6 +254,10 @@ body {
   animation: nb-fade 700ms ease-out 700ms backwards;
 }
 
+:root[data-theme="dark"] .nb-backdrop {
+  background: radial-gradient(ellipse at 50% 45%, #3b3b3e, #161617);
+}
+
 .nb-debris {
   position: absolute;
   inset: 0;
@@ -185,27 +270,85 @@ body {
   inset: 48% auto auto 50%;
   width: min(96vw, 80rem, calc((100vh - 8rem) * 1.28));
   translate: -50% -50%;
-  transform: perspective(1400px) rotateX(calc(4deg + var(--ty, 0) * -6deg)) rotateY(calc(var(--tx, 0) * -14deg));
+  transform: perspective(1200px) rotateX(calc(var(--ty, 0) * -4deg)) rotateY(calc(var(--tx, 0) * 14deg));
   transform-style: preserve-3d;
-  animation: nb-drop 800ms cubic-bezier(0.3, 1.25, 0.5, 1) backwards;
+  animation: nb-drop 700ms cubic-bezier(0.3, 0, 0.15, 1) backwards;
 }
 
-/* The CRT's tapering rear housing: stacked layers behind the front, so tilting reveals real depth. */
-.nb-tube {
+/* Real depth: the TV is a box. The thick front slab and the smaller tube behind it are built from flat faces
+   rotated into place, so tilting the TV shows genuine sides. Light comes from the upper left, so the left and
+   top faces are lit, and every face darkens toward the back. */
+.nb-depth,
+.nb-tube-box {
   position: absolute;
-  inset: 0 0 2.4rem;
+  inset: 0;
   pointer-events: none;
   transform-style: preserve-3d;
 }
 
-.nb-tube i {
+.nb-depth {
+  --d: 120px;
+}
+
+.nb-tube-box {
+  --d: 200px;
+  inset: 7% 6%;
+  transform: translateZ(-100px);
+}
+
+.nb-depth-base {
+  --d: 60px;
+}
+
+.nb-face,
+.nb-shoulder {
   position: absolute;
+}
+
+.nb-face-top {
+  inset: 0 0 auto;
+  height: var(--d);
+  transform-origin: 50% 0;
+  transform: rotateX(-90deg);
+  background: linear-gradient(180deg, #67676c, #2c2c2f);
+}
+
+.nb-face-left {
+  inset: 0 auto 0 0;
+  width: var(--d);
+  transform-origin: 0 50%;
+  transform: rotateY(90deg);
+  background: linear-gradient(90deg, #707075, #36363a);
+}
+
+.nb-face-right {
+  inset: 0 0 0 auto;
+  width: var(--d);
+  transform-origin: 100% 50%;
+  transform: rotateY(-90deg);
+  background: linear-gradient(270deg, #2a2a2d, #111113);
+}
+
+.nb-face-bottom {
+  inset: auto 0 0;
+  height: var(--d);
+  transform-origin: 50% 100%;
+  transform: rotateX(90deg);
+  background: linear-gradient(0deg, #2d2d30, #131315);
+}
+
+.nb-face-back {
   inset: 0;
+  transform: translateZ(calc(var(--d) * -1));
+  background: #0c0c0d;
+}
+
+/* fills the step between the wide front slab and the narrower tube */
+.nb-shoulder {
+  inset: 0;
+  transform: translateZ(-120px);
   border-radius: 1.75rem;
-  background: linear-gradient(160deg, #2a2a2c, #111112);
-  box-shadow: inset 0 0 0 1px #000;
-  filter: brightness(calc(1.05 - var(--i) * 0.07));
-  transform: translateZ(calc(var(--i) * -16px)) scale(calc(1 - var(--i) * 0.028));
+  background: #151517;
 }
 
 .nb-defs {
@@ -214,6 +357,8 @@ body {
 
 /* Black plastic shell with a bevelled inner frame, like a real tube TV. */
 .nb-cabinet {
+  position: relative;
+  transform-style: preserve-3d;
   padding: 3.6% 3.6% 3.8%;
   border-radius: 1.75rem 1.75rem 1.25rem 1.25rem;
   background:
@@ -222,7 +367,7 @@ body {
   box-shadow:
     inset 0 0 0 2px #3a3a3d,
     inset 0 0 0 5px #0b0b0c,
-    0 2.2rem 3.5rem rgb(0 0 0 / 50%);
+    calc(var(--tx, 0) * -2.5rem) calc(2.2rem + var(--ty, 0) * -1rem) 3.5rem rgb(0 0 0 / 50%);
 }
 
 /* Sloped frame around the glass: the four diagonal corner facets. */
@@ -242,9 +387,14 @@ body {
 }
 
 /* Narrower base under the body: carries the buttons and the clock. */
-.nb-base {
+.nb-base-wrap {
+  position: relative;
   width: 86%;
   margin-inline: auto;
+  transform-style: preserve-3d;
+}
+
+.nb-base {
   padding: 0.25rem 4% 0.9rem;
   clip-path: polygon(0 0, 100% 0, 97% 100%, 3% 100%);
   background: linear-gradient(180deg, #0a0a0b, #19191b 40%, #0d0d0e);
@@ -272,7 +422,7 @@ body {
   z-index: 2;
   inset: 0;
   background:
-    radial-gradient(ellipse 60% 38% at 28% 14%, rgb(255 255 255 / 22%), transparent 70%),
+    radial-gradient(ellipse 60% 38% at calc(28% - var(--tx, 0) * 22%) calc(14% - var(--ty, 0) * 14%), rgb(255 255 255 / 22%), transparent 70%),
     radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 55%) 100%);
   content: "";
   pointer-events: none;
@@ -427,7 +577,10 @@ body {
   letter-spacing: 0.1em;
 }
 
+/* a fixed width so "OFF" does not make the strip jump */
 .nb-time strong {
+  min-width: 5ch;
+  text-align: center;
   color: #e9e9e9;
   font-size: 1.125rem;
   font-weight: 500;
@@ -451,7 +604,7 @@ body {
 
 .nb-tv-foot {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem;
   padding: 0.75rem 4% 0;
   color: #e8e8e8;
@@ -483,43 +636,6 @@ body {
   outline-offset: 2px;
 }
 
-.nb-qr {
-  position: absolute;
-  z-index: 3;
-  inset: 1rem 1rem auto auto;
-  width: 9.5rem;
-  padding: 0.5rem;
-  background: #1228d8;
-  color: #fff;
-  font-family: "DM Mono", monospace;
-  font-size: 0.6875rem;
-  line-height: 1.3;
-  animation: nb-fade 400ms ease-out 1300ms backwards;
-}
-
-.nb-qr-code {
-  aspect-ratio: 1;
-  background: #fff;
-}
-
-.nb-qr-code svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.nb-qr-empty {
-  display: grid;
-  place-items: center;
-  padding: 0.5rem;
-  color: #111;
-  text-align: center;
-}
-
-.nb-qr p {
-  margin-block-start: 0.5rem;
-}
-
 /* Handheld remote, bottom right. */
 .nb-remote {
   position: absolute;
@@ -533,7 +649,7 @@ body {
   background: linear-gradient(165deg, #38383b, #141415);
   box-shadow: inset 0 0 0 1px #4a4a4d, 0 1rem 2rem rgb(0 0 0 / 45%);
   rotate: -5deg;
-  transform: perspective(900px) rotateY(calc(var(--rx, 0) * -14deg)) rotateX(calc(var(--ry, 0) * 8deg));
+  transform: perspective(900px) rotateY(calc(var(--rx, 0) * -7deg)) rotateX(calc(var(--ry, 0) * 4deg));
   transform-origin: bottom right;
   animation: nb-fade 400ms ease-out 1300ms backwards;
 }
@@ -607,6 +723,7 @@ body {
   text-align: center;
 }
 
+/* The TV drops in and settles softly. */
 @keyframes nb-drop {
   from {
     translate: -50% -170%;
@@ -615,6 +732,93 @@ body {
   to {
     translate: -50% -50%;
     rotate: 0deg;
+  }
+}
+
+/* Closing, one step at a time (classes are added in order by close() in not-boring.tsx):
+   1 .nb-closing   screen collapses to a line, then a dot; light off; display says OFF
+   2 .nb-p-tv      the TV lifts away; the remote and close button fade
+   3 (debris flies home - driven from JS)
+   4 .nb-p-backdrop  the grey backdrop fades out */
+.nb-p-tv .nb-tv {
+  animation: nb-tv-off 450ms ease-in forwards;
+}
+
+.nb-closing .nb-glass {
+  animation: nb-power-off 650ms ease-in forwards;
+}
+
+.nb-closing .nb-glass > *,
+.nb-closing .nb-glass::before,
+.nb-closing .nb-glass::after {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+/* Shutting down: the green light goes dark (the TIME display switches to OFF in the markup). */
+.nb-led {
+  transition: background 200ms ease, box-shadow 200ms ease;
+}
+
+.nb-closing .nb-led {
+  background: #1d2a1f;
+  box-shadow: 0 0 0 2px #0b0b0c;
+}
+
+.nb-p-backdrop .nb-backdrop {
+  animation: nb-fade-out 350ms ease forwards;
+}
+
+.nb-closing .nb-close,
+.nb-closing .nb-remote {
+  pointer-events: none;
+}
+
+.nb-p-tv .nb-close,
+.nb-p-tv .nb-remote {
+  animation: nb-fade-out 300ms ease forwards;
+}
+
+.nb-closing .nb-tv,
+.nb-closing .nb-tv * {
+  pointer-events: none;
+}
+
+@keyframes nb-tv-off {
+  0% {
+    translate: -50% -50%;
+    opacity: 1;
+  }
+  100% {
+    translate: -50% -68%;
+    opacity: 0;
+    visibility: hidden; /* once it has gone, stop painting the whole 3D stack */
+  }
+}
+
+@keyframes nb-power-off {
+  0% {
+    background: #040404;
+    transform: none;
+  }
+  40% {
+    background: #e8f0ff;
+    transform: scale(1, 0.012);
+  }
+  72% {
+    background: #fff;
+    transform: scale(0.015, 0.012);
+  }
+  100% {
+    background: #fff;
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+
+@keyframes nb-fade-out {
+  to {
+    opacity: 0;
   }
 }
 
@@ -677,11 +881,6 @@ body {
   .nb-remote {
     display: none;
   }
-
-  .nb-qr {
-    inset: auto 0.75rem 0.75rem auto;
-    width: 7.5rem;
-  }
 }
 
 @media (max-height: 46rem) {
@@ -691,6 +890,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .face,
+  .face img,
   .sidebar-fun-label::after,
   .sidebar-fun-note span,
   .nb-tv,
@@ -699,7 +900,6 @@ body {
   .nb-static,
   .nb-colon,
   .nb-close,
-  .nb-qr,
   .nb-remote {
     animation: none;
     transition: none;
@@ -768,21 +968,21 @@ body {
 .interest-placeholder {
   min-height: 3.25rem;
   aspect-ratio: 5 / 3;
-  border: 1px solid rgb(0 0 0 / 7%);
+  border: 1px solid var(--border);
   border-radius: 0.625rem;
   background: var(--placeholder-color);
 }
 
 .interest-cards[data-category="music"] {
-  --placeholder-color: #efe8e1;
+  --placeholder-color: var(--ph-music);
 }
 
 .interest-cards[data-category="shows"] {
-  --placeholder-color: #eae7ef;
+  --placeholder-color: var(--ph-shows);
 }
 
 .interest-cards[data-category="places"] {
-  --placeholder-color: #e7ece4;
+  --placeholder-color: var(--ph-places);
 }
 
 .resume {
@@ -853,6 +1053,40 @@ dl .resume-row {
   flex: none;
   border-radius: 0.25rem;
   object-fit: contain;
+}
+
+:root[data-theme="dark"] .resume-organization img {
+  padding: 0.1rem;
+  background: #fff;
+}
+
+.theme-toggle {
+  position: fixed;
+  z-index: 10;
+  inset: 1.25rem 1.5rem auto auto;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.theme-toggle:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.theme-toggle svg {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .resume-row a:hover {

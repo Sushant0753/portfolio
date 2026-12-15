@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import QRCode from "qrcode";
 import { channels } from "./channels";
 import { shatter } from "./shatter";
 import { playClick, startBuzz } from "./tv-sound";
@@ -11,7 +10,15 @@ const TV_LANDS_AT_MS = 650;
 const MAX_VOLUME = 10;
 const pad = (n: number) => String(n).padStart(3, "0");
 const volumeBar = (v: number) => "█".repeat(v) + "░".repeat(MAX_VOLUME - v);
-const noChannel = { title: "No channel", linkLabel: "No link for this channel" };
+const noChannel = { title: "No channel" };
+
+// The shutdown runs one step at a time; each step starts only when the previous one has finished.
+type ClosePhase = "off" | "tv" | "debris" | "backdrop";
+const OFF_MS = 700; // light goes dark, display says OFF, picture collapses to a line then a dot
+const TV_AWAY_MS = 450; // the TV lifts away and fades; the remote and close button fade with it
+const BACKDROP_MS = 350; // the grey backdrop fades out
+const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+
 const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 function Speaker() {
@@ -31,13 +38,16 @@ export function NotBoring({ onClose }: { onClose: () => void }) {
   const osdTimer = useRef<number>(0);
   const bufferTimer = useRef<number>(0);
   const lastChannel = useRef(0);
+  const debrisControl = useRef<ReturnType<typeof shatter> | null>(null);
+  const closingRef = useRef(false);
+  const [phase, setPhase] = useState<ClosePhase | null>(null);
+  const closing = phase !== null;
   const [channel, setChannel] = useState(0);
   const [buffering, setBuffering] = useState(false);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(7);
   const [osd, setOsd] = useState<Osd | null>({ text: pad(1), kind: "channel" });
   const [now, setNow] = useState(() => new Date());
-  const [qr, setQr] = useState<{ link: string; svg: string } | null>(null);
 
   const current = channels[channel] ?? noChannel;
   const level = muted ? 0 : volume / MAX_VOLUME;
@@ -53,14 +63,17 @@ export function NotBoring({ onClose }: { onClose: () => void }) {
     if (!el || !host || !page) return;
 
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!el.open) el.showModal();
+    // Build the debris first, while the dialog is still closed (so the TV is not laid out yet), then open.
     // Clones appear exactly over the originals, then the originals hide in the same frame.
-    const stop = reduceMotion ? () => {} : shatter(page, host, TV_LANDS_AT_MS * 0.7);
+    const debrisHandle = reduceMotion ? null : shatter(page, host, TV_LANDS_AT_MS * 0.7);
+    debrisControl.current = debrisHandle;
+    if (!el.open) el.showModal();
     document.documentElement.classList.add("not-boring-on");
     const hideOsd = window.setTimeout(() => setOsd(null), 2500);
 
     return () => {
-      stop();
+      debrisHandle?.stop();
+      debrisControl.current = null;
       window.clearTimeout(hideOsd);
       window.clearTimeout(osdTimer.current);
       window.clearTimeout(bufferTimer.current);
@@ -85,8 +98,8 @@ export function NotBoring({ onClose }: { onClose: () => void }) {
     const step = () => {
       let moving = false;
       for (const s of sway) {
-        s.x += (s.tx - s.x) * 0.1;
-        s.y += (s.ty - s.y) * 0.1;
+        s.x += (s.tx - s.x) * 0.05;
+        s.y += (s.ty - s.y) * 0.05;
         s.node?.style.setProperty(s.vars[0], s.x.toFixed(4));
         s.node?.style.setProperty(s.vars[1], s.y.toFixed(4));
         if (Math.abs(s.tx - s.x) + Math.abs(s.ty - s.y) > 0.001) moving = true;
@@ -118,14 +131,14 @@ export function NotBoring({ onClose }: { onClose: () => void }) {
   }, []);
 
   useEffect(() => {
-    if (!noSignal) return;
+    if (!noSignal || closing) return;
     const sound = startBuzz();
     buzz.current = sound;
     return () => {
       sound.stop();
       buzz.current = null;
     };
-  }, [noSignal]);
+  }, [noSignal, closing]);
 
   useEffect(() => {
     buzz.current?.setLevel(level);
@@ -134,19 +147,6 @@ export function NotBoring({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     if (video.current) video.current.volume = volume / MAX_VOLUME;
   }, [volume, channel, buffering]);
-
-  useEffect(() => {
-    const link = current.link;
-    if (!link) return;
-    const url = new URL(link, window.location.origin).href;
-    let cancelled = false;
-    QRCode.toString(url, { type: "svg", margin: 1, color: { dark: "#0d0d0d", light: "#ffffff" } }).then((svg) => {
-      if (!cancelled) setQr({ link, svg });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [current.link]);
 
   function showOsd(text: string, kind: Osd["kind"] = "channel") {
     setOsd({ text, kind });
@@ -191,16 +191,39 @@ export function NotBoring({ onClose }: { onClose: () => void }) {
     else if (/^[0-9]$/.test(key)) tuneTo((Number(key) + 9) % 10);
   }
 
-  const close = () => dialog.current?.close();
+  // Closing plays the shutdown, one step at a time (see ClosePhase). Only at the very end does the dialog
+  // really close and the real page reappear underneath.
+  async function close() {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    const el = dialog.current;
+    const debrisHandle = debrisControl.current;
+    if (!el) return;
+    if (!debrisHandle) return el.close();
+
+    setPhase("off");
+    await wait(OFF_MS);
+    setPhase("tv");
+    await wait(TV_AWAY_MS);
+    setPhase("debris");
+    await debrisHandle.restore();
+    setPhase("backdrop");
+    await wait(BACKDROP_MS);
+    el.close();
+  }
   const volumeUp = () => changeVolume(1);
   const volumeDown = () => changeVolume(-1);
 
   return createPortal(
     <dialog
       ref={dialog}
-      className="nb-dialog"
+      className={`nb-dialog${phase ? " nb-closing" : ""}${phase && phase !== "off" ? " nb-p-tv" : ""}${phase === "backdrop" ? " nb-p-backdrop" : ""}`}
       aria-label="Not Boring Mode"
       onKeyDown={onKeyDown}
+      onCancel={(event) => {
+        event.preventDefault();
+        void close();
+      }}
       onClose={onClose}
     >
       <div className="nb-backdrop" />
@@ -216,12 +239,21 @@ export function NotBoring({ onClose }: { onClose: () => void }) {
             <path d="M0.08,0.025 Q0.5,0 0.92,0.025 Q0.985,0.04 0.99,0.1 Q1,0.5 0.99,0.9 Q0.985,0.96 0.92,0.975 Q0.5,1 0.08,0.975 Q0.015,0.96 0.01,0.9 Q0,0.5 0.01,0.1 Q0.015,0.04 0.08,0.025 Z" />
           </clipPath>
         </svg>
-        <div className="nb-tube" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, i) => (
-            <i key={i} style={{ "--i": i + 1 } as React.CSSProperties} />
-          ))}
-        </div>
         <div className="nb-cabinet">
+          <div className="nb-depth" aria-hidden="true">
+            <i className="nb-face nb-face-top" />
+            <i className="nb-face nb-face-left" />
+            <i className="nb-face nb-face-right" />
+            <i className="nb-face nb-face-bottom" />
+            <i className="nb-shoulder" />
+            <div className="nb-tube-box">
+              <i className="nb-face nb-face-top" />
+              <i className="nb-face nb-face-left" />
+              <i className="nb-face nb-face-right" />
+              <i className="nb-face nb-face-bottom" />
+              <i className="nb-face nb-face-back" />
+            </div>
+          </div>
           <div className="nb-recess">
             <div className="nb-glass" key={`${channel}-${buffering}`}>
               {buffering ? (
@@ -243,7 +275,13 @@ export function NotBoring({ onClose }: { onClose: () => void }) {
           </div>
 
         </div>
-        <div className="nb-base">
+        <div className="nb-base-wrap">
+          <div className="nb-depth nb-depth-base" aria-hidden="true">
+            <i className="nb-face nb-face-left" />
+            <i className="nb-face nb-face-right" />
+            <i className="nb-face nb-face-bottom" />
+          </div>
+          <div className="nb-base">
           <div className="nb-strip" onClickCapture={() => playClick(1)}>
             <div className="nb-controls">
               <button type="button" className="nb-btn" aria-label="Volume down" onClick={volumeDown}>
@@ -267,9 +305,15 @@ export function NotBoring({ onClose }: { onClose: () => void }) {
               <div className="nb-time" role="timer" aria-label="Current time">
                 <small>TIME</small>
                 <strong>
-                  {hours}
-                  <span className="nb-colon">:</span>
-                  {minutes}
+                  {closing ? (
+                    "OFF"
+                  ) : (
+                    <>
+                      {hours}
+                      <span className="nb-colon">:</span>
+                      {minutes}
+                    </>
+                  )}
                 </strong>
               </div>
               <button type="button" className="nb-btn nb-power-btn" aria-label="Power off (close)" onClick={close}>
@@ -278,21 +322,12 @@ export function NotBoring({ onClose }: { onClose: () => void }) {
             </div>
             <span className="nb-led" aria-hidden="true" />
           </div>
+          </div>
         </div>
         <div className="nb-tv-foot">
-          <span className="nb-brand">SUSHANT</span>
           <span className="nb-channel-title" aria-live="polite">{pad(channel + 1)} · {current.title}</span>
         </div>
       </div>
-
-      <aside className="nb-qr" aria-label={current.linkLabel}>
-        {current.link && qr?.link === current.link ? (
-          <div className="nb-qr-code" dangerouslySetInnerHTML={{ __html: qr.svg }} />
-        ) : (
-          <div className="nb-qr-code nb-qr-empty">Link coming soon</div>
-        )}
-        <p>{current.linkLabel}</p>
-      </aside>
 
       <aside className="nb-remote" aria-label="Remote control" onClickCapture={() => playClick(1)}>
         <div className="nb-remote-top">
