@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Resume" };
 
 const organizations = {
   involead: {
-    name: "Involead",
+    name: "InvoLead",
     href: "https://www.involead.com/",
     logo: "/organizations/involead.webp",
   },
