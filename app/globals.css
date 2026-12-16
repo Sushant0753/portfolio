@@ -924,6 +924,57 @@ body {
   }
 }
 
+/* Small screens (same breakpoint as the stacked strip above): a compact one-row control bar, with the LED
+   tucked into the base's bottom padding. */
+@media (max-width: 48rem) {
+  .nb-strip {
+    position: relative;
+    gap: 0;
+    padding-block-start: 0.4rem;
+  }
+
+  /* One row: no clock, smaller buttons. */
+  .nb-controls {
+    flex-wrap: nowrap;
+    gap: 0.2rem;
+    padding: 0.25rem;
+  }
+
+  .nb-time {
+    display: none;
+  }
+
+  .nb-btn {
+    flex: 0 1 2.25rem;
+    min-width: 0;
+    min-height: 1.5rem;
+    padding-inline: 0.15rem;
+    font-size: 0.5625rem;
+  }
+
+  .nb-btn svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .nb-power-btn {
+    margin-inline-start: 0;
+    font-size: 0.75rem;
+  }
+
+  /* Parked in the base's bottom padding, so it takes no height of its own. */
+  .nb-led {
+    position: absolute;
+    inset: calc(100% + 0.15rem) 0.5rem auto auto;
+    margin: 0;
+  }
+
+  .nb-tv-foot {
+    padding-top: 0.5rem;
+    letter-spacing: 0.06em;
+  }
+}
+
 @media (max-height: 46rem) {
   .nb-remote {
     scale: 0.8;
@@ -965,11 +1016,82 @@ body {
   line-height: 1.6;
 }
 
+/* Tablet: no side column. The face sits on the left of a top bar, the links on the right. */
+@media (max-width: 64rem) {
+  .portfolio {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    align-content: start; /* otherwise the spare viewport height is split between the rows */
+    width: calc(100% - 3rem);
+    padding-block-start: 1rem;
+  }
+
+  /* Vertically centred on the face/links row (1rem padding + half the 3rem-wide face's height). */
+  body .theme-toggle {
+    position: absolute;
+    inset: 2.05rem 1.5rem auto auto;
+  }
+
+  .sidebar {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block-end: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar ul {
+    display: flex;
+    gap: 2.5rem;
+    margin-inline-end: 3.5rem; /* clear of the fixed theme toggle */
+  }
+
+  .sidebar .face {
+    width: 3rem;
+    margin-block-end: 0;
+  }
+}
+
+/* Phone: links span the full width as a top bar and the face drops below it. */
 @media (max-width: 36rem) {
   .portfolio {
-    grid-template-columns: 5.25rem minmax(0, 1fr);
-    gap: 0.75rem;
+    gap: 1.5rem;
     width: calc(100% - 2rem);
+    padding-block-start: 1rem;
+  }
+
+  /* Sits at the end of the nav row: the links leave room for it on the right. */
+  body .theme-toggle {
+    position: absolute;
+    inset: 1rem 1rem auto auto;
+  }
+
+  .sidebar {
+    flex-direction: column;
+    align-items: stretch;
+    padding-block-end: 0;
+    border-bottom: 0;
+  }
+
+  .sidebar ul {
+    order: 1;
+    justify-content: space-between;
+    margin-inline-end: 0;
+    padding-block-end: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* An empty slot the size of the theme toggle, so it counts as a fifth, equally spaced item. */
+  .sidebar ul::after {
+    content: "";
+    width: 2.25rem;
+  }
+
+  .sidebar .face {
+    order: 2;
+    width: 4.5rem;
+    margin-block: 1.5rem 0;
   }
 }
 
