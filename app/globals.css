@@ -1010,6 +1010,67 @@ body {
   white-space: nowrap;
 }
 
+/* Work, as on madhurima.me: one full-width card per project, stacked. A rounded thumbnail, then a small mono
+   label and the title in DM Sans right under it. */
+.work-list {
+  display: grid;
+  gap: clamp(2.5rem, 5vw, 3.5rem);
+  margin-block-start: clamp(2.5rem, 6vw, 4.5rem);
+  list-style: none;
+}
+
+.work-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.work-card:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+  border-radius: 0.75rem;
+}
+
+.work-thumb {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.48;
+  border-radius: 0.75rem;
+  background: var(--ph-music);
+}
+
+/* Screenshots are cropped from the top, where the app's interface is. */
+.work-thumb img {
+  object-fit: cover;
+  object-position: top;
+}
+
+.work-thumb[data-tone="shows"] {
+  background: var(--ph-shows);
+}
+
+.work-thumb[data-tone="places"] {
+  background: var(--ph-places);
+}
+
+.work-meta {
+  margin-block-start: 0.5rem;
+  color: var(--muted);
+  font-family: "DM Mono", monospace;
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.work-title {
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
 .page-description {
   margin-top: 1rem;
   color: var(--muted);
